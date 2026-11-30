@@ -258,6 +258,15 @@ def compute_horoscope(year, month, day, hour, minute, lat, lon, tz_offset=5.5):
 
 
 class HoroscopeHandler(BaseHTTPRequestHandler):
+    def do_HEAD(self):
+        # Render's health probe sends HEAD; without this the base class answered 501.
+        # Liveness route only — reveals nothing and needs no token.
+        parsed = urlparse(self.path)
+        self.send_response(200 if parsed.path in ("/", "") else 404)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+
     def do_GET(self):
         parsed = urlparse(self.path)
         # Unauthenticated health check only — reveals nothing sensitive.
@@ -363,7 +372,9 @@ class HoroscopeHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def log_message(self, format, *args):
-        print(f"[API] {args[0]}")
+        # Full access-log line incl. status, e.g. "GET /api/horoscope?... HTTP/1.1" 200 -
+        # (the old args[0]-only form hid the status, so 200 vs 401 was indistinguishable).
+        print(f"[API] {format % args}")
 
 
 if __name__ == "__main__":
