@@ -19,6 +19,10 @@ import json
 import sys
 import os
 import hmac
+# Containers (Render) give Python a non-TTY stdout, which is block-buffered: the
+# startup banner and the [API] request lines never reached the dashboard logs.
+# Line-buffer stdout so every print() shows up immediately.
+sys.stdout.reconfigure(line_buffering=True)
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from urllib.request import Request, urlopen
